@@ -2,7 +2,41 @@ import Foundation
 
 public final class MinimaxProvider: BaseUsageProvider {
     public init(config: APIEndpointConfig) {
-        super.init(provider: .minimax, url: config.minimaxUsageURL, apiKeyAccount: "minimax_api_key")
+        // 用量请求仅依赖 URL 中的 GroupId，不使用钥匙串；此处账户名仅占位以满足基类初始化。
+        super.init(provider: .minimax, url: config.minimaxUsageURL, apiKeyAccount: "_minimax_no_keychain")
+    }
+
+    /// 仅使用 GroupId 查询参数，不读取钥匙串、不设置 Authorization。
+    public override func fetchUsage(using session: URLSession = .shared) async -> ProviderFetchResult {
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 15
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else {
+                return ProviderFetchResult(provider: provider, snapshot: nil, error: ProviderError.invalidResponse)
+            }
+
+            switch http.statusCode {
+            case 200...299:
+                do {
+                    let snapshot = try parseUsage(provider: provider, data: data)
+                    return ProviderFetchResult(provider: provider, snapshot: snapshot, error: nil)
+                } catch {
+                    return ProviderFetchResult(provider: provider, snapshot: nil, error: error)
+                }
+            case 401, 403:
+                return ProviderFetchResult(provider: provider, snapshot: nil, error: ProviderError.unauthenticated)
+            case 429:
+                return ProviderFetchResult(provider: provider, snapshot: nil, error: ProviderError.rateLimited)
+            default:
+                return ProviderFetchResult(provider: provider, snapshot: nil, error: ProviderError.serverError(http.statusCode))
+            }
+        } catch {
+            return ProviderFetchResult(provider: provider, snapshot: nil, error: ProviderError.network(error.localizedDescription))
+        }
     }
 
     // Minimax coding plan 接口返回 model_remains 数组，按需求取第一个元素。

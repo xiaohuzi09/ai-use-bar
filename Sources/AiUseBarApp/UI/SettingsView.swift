@@ -8,7 +8,6 @@ struct SettingsView: View {
     @AppStorage(APIEndpointConfig.kimiScopesKey) private var kimiScopesText: String = ""
     @AppStorage(APIEndpointConfig.glmParamsKey) private var glmQueryParams: String = ""
     @State private var selectedProvider: AIProviderKind = .minimax
-    @State private var minimaxKey: String = KeychainService.shared.read(account: "minimax_api_key") ?? ""
     @State private var kimiAuthorization: String = KeychainService.shared.read(account: KimiProvider.authorizationKeychainAccount) ?? ""
     @State private var glmKey: String = KeychainService.shared.read(account: "glm_api_key") ?? ""
     @State private var message: String = ""
@@ -61,10 +60,6 @@ struct SettingsView: View {
         cardContainer(title: "参数") {
             switch selectedProvider {
             case .minimax:
-                settingRow(label: "API Key") {
-                    SecureField("请输入 Minimax API Key", text: $minimaxKey)
-                        .textFieldStyle(.roundedBorder)
-                }
                 settingRow(label: "Group ID") {
                     TextField("请输入 Minimax Group ID", text: $minimaxGroupId)
                         .textFieldStyle(.roundedBorder)
@@ -141,7 +136,6 @@ struct SettingsView: View {
 
     private func saveSettings() {
         do {
-            try KeychainService.shared.save(minimaxKey, for: "minimax_api_key")
             try KeychainService.shared.save(kimiAuthorization, for: KimiProvider.authorizationKeychainAccount)
             try KeychainService.shared.save(glmKey, for: "glm_api_key")
             message = "保存成功，刷新后生效"
