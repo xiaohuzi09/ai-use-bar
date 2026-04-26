@@ -46,9 +46,16 @@ struct MenuBarContentView: View {
                         let intervalTotal = snapshot.intervalTotalTokens,
                         intervalTotal > 0
                     {
-                        Text(String(format: "5小时 已用 %.0f / %.0f (%.1f%%)", intervalUsed, intervalTotal, intervalUsed / intervalTotal * 100))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        HStack(spacing: 4) {
+                            Text(String(format: "5小时 已用 %.0f / %.0f (%.1f%%)", intervalUsed, intervalTotal, intervalUsed / intervalTotal * 100))
+                            Spacer()
+                            if let resetText = remainingTimeText(until: snapshot.intervalResetsAt) {
+                                Text(resetText)
+                                    .foregroundStyle(.blue)
+                            }
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                     }
 
                     if
@@ -60,9 +67,16 @@ struct MenuBarContentView: View {
                             .tint(color(for: snapshot))
                             .progressViewStyle(.linear)
 
-                        Text(String(format: "周 已用 %.0f / %.0f (%.1f%%)", weeklyUsed, weeklyTotal, weeklyUsed / weeklyTotal * 100))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        HStack(spacing: 4) {
+                            Text(String(format: "周 已用 %.0f / %.0f (%.1f%%)", weeklyUsed, weeklyTotal, weeklyUsed / weeklyTotal * 100))
+                            Spacer()
+                            if let resetText = remainingTimeText(until: snapshot.weeklyResetsAt) {
+                                Text(resetText)
+                                    .foregroundStyle(.blue)
+                            }
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                     } else if let ratio = snapshot.usageRatio {
                         Text(String(format: "已用 %.0f / %.0f (%.1f%%)", snapshot.usedTokens, snapshot.totalTokens ?? 0, ratio * 100))
                             .font(.caption2)
@@ -149,5 +163,24 @@ struct MenuBarContentView: View {
             return String(format: "%.1f%%", ratio * 100)
         }
         return "已用 \(Int(snapshot.usedTokens))"
+    }
+
+    private func remainingTimeText(until date: Date?) -> String? {
+        guard let date else { return nil }
+        let remaining = date.timeIntervalSinceNow
+        guard remaining > 0 else { return nil }
+
+        let hours = Int(remaining) / 3600
+        let minutes = (Int(remaining) % 3600) / 60
+
+        if hours > 0 && minutes > 0 {
+            return "还剩 \(hours)小时\(minutes)分重置"
+        } else if hours > 0 {
+            return "还剩 \(hours)小时重置"
+        } else if minutes > 0 {
+            return "还剩 \(minutes)分重置"
+        } else {
+            return "即将重置"
+        }
     }
 }

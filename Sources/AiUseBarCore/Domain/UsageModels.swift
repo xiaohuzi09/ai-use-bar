@@ -26,6 +26,8 @@ public struct UsageSnapshot: Codable, Equatable, Identifiable {
     public let intervalTotalTokens: Double?
     public let weeklyUsedTokens: Double?
     public let weeklyTotalTokens: Double?
+    public let intervalResetsAt: Date?
+    public let weeklyResetsAt: Date?
     public let updatedAt: Date
     public let sourceMessage: String?
 
@@ -38,6 +40,8 @@ public struct UsageSnapshot: Codable, Equatable, Identifiable {
         intervalTotalTokens: Double? = nil,
         weeklyUsedTokens: Double? = nil,
         weeklyTotalTokens: Double? = nil,
+        intervalResetsAt: Date? = nil,
+        weeklyResetsAt: Date? = nil,
         updatedAt: Date,
         sourceMessage: String? = nil
     ) {
@@ -49,6 +53,8 @@ public struct UsageSnapshot: Codable, Equatable, Identifiable {
         self.intervalTotalTokens = intervalTotalTokens
         self.weeklyUsedTokens = weeklyUsedTokens
         self.weeklyTotalTokens = weeklyTotalTokens
+        self.intervalResetsAt = intervalResetsAt
+        self.weeklyResetsAt = weeklyResetsAt
         self.updatedAt = updatedAt
         self.sourceMessage = sourceMessage
     }

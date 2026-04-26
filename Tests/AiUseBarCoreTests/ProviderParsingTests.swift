@@ -129,6 +129,11 @@ final class ProviderParsingTests: XCTestCase {
         XCTAssertEqual(snapshot.weeklyTotalTokens, 100)
         XCTAssertEqual(snapshot.usagePercentText, "1.0%")
         XCTAssertEqual(snapshot.sourceMessage, "FEATURE_CODING")
+
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        XCTAssertEqual(snapshot.intervalResetsAt, formatter.date(from: "2026-04-09T18:17:06.168845Z"))
+        XCTAssertEqual(snapshot.weeklyResetsAt, formatter.date(from: "2026-04-16T13:17:06.168845Z"))
     }
 }
 #endif

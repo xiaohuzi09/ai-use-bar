@@ -83,6 +83,7 @@ public final class KimiProvider: BaseUsageProvider {
             return max(weeklyLimit - weeklyRemaining, 0)
         }()
         let weeklyTotal = weeklyLimit
+        let weeklyResetsAt = Self.parseResetTime(weeklyDetail?["resetTime"])
 
         // 5 小时窗口：limits 中 duration 300 分钟
         let limits = entry["limits"] as? [[String: Any]] ?? []
@@ -104,6 +105,7 @@ public final class KimiProvider: BaseUsageProvider {
         }()
         let intervalTotal = intervalLimit
         let intervalRemainRaw = intervalRemaining
+        let intervalResetsAt = Self.parseResetTime(intervalDetail?["resetTime"])
 
         return UsageSnapshot(
             provider: provider,
@@ -114,6 +116,8 @@ public final class KimiProvider: BaseUsageProvider {
             intervalTotalTokens: intervalTotal,
             weeklyUsedTokens: weeklyUsed,
             weeklyTotalTokens: weeklyTotal,
+            intervalResetsAt: intervalResetsAt,
+            weeklyResetsAt: weeklyResetsAt,
             updatedAt: Date(),
             sourceMessage: scopeLabel
         )
@@ -123,5 +127,12 @@ public final class KimiProvider: BaseUsageProvider {
         if let num = value as? NSNumber { return num.doubleValue }
         if let str = value as? String, let d = Double(str) { return d }
         return nil
+    }
+
+    private static func parseResetTime(_ value: Any?) -> Date? {
+        guard let str = value as? String else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.date(from: str)
     }
 }
