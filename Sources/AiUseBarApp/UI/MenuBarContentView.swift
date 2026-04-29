@@ -5,7 +5,6 @@ struct MenuBarContentView: View {
     @ObservedObject var store: UsageStore
     let isRefreshing: Bool
     let onRefresh: () -> Void
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Picker("菜单栏展示", selection: $store.selectedProvider) {
@@ -47,7 +46,18 @@ struct MenuBarContentView: View {
                         intervalTotal > 0
                     {
                         HStack(spacing: 4) {
-                            Text(String(format: "5小时 已用 %.0f / %.0f (%.1f%%)", intervalUsed, intervalTotal, intervalUsed / intervalTotal * 100))
+                            Text(String(format: "5小时 已用 %.1f%%", intervalUsed / intervalTotal * 100))
+                            Spacer()
+                            if let resetText = remainingTimeText(until: snapshot.intervalResetsAt) {
+                                Text(resetText)
+                                    .foregroundStyle(.blue)
+                            }
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    } else if let ratio = snapshot.usageRatio, snapshot.intervalResetsAt != nil {
+                        HStack(spacing: 4) {
+                            Text(String(format: "日 已用 %.1f%%", ratio * 100))
                             Spacer()
                             if let resetText = remainingTimeText(until: snapshot.intervalResetsAt) {
                                 Text(resetText)
@@ -68,7 +78,7 @@ struct MenuBarContentView: View {
                             .progressViewStyle(.linear)
 
                         HStack(spacing: 4) {
-                            Text(String(format: "周 已用 %.0f / %.0f (%.1f%%)", weeklyUsed, weeklyTotal, weeklyUsed / weeklyTotal * 100))
+                            Text(String(format: "周 已用 %.1f%%", weeklyUsed / weeklyTotal * 100))
                             Spacer()
                             if let resetText = remainingTimeText(until: snapshot.weeklyResetsAt) {
                                 Text(resetText)
@@ -78,7 +88,7 @@ struct MenuBarContentView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     } else if let ratio = snapshot.usageRatio {
-                        Text(String(format: "已用 %.0f / %.0f (%.1f%%)", snapshot.usedTokens, snapshot.totalTokens ?? 0, ratio * 100))
+                        Text(String(format: "已用 %.1f%%", ratio * 100))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     } else {
@@ -127,7 +137,9 @@ struct MenuBarContentView: View {
             }
 
             Button("设置") {
-                SettingsWindowController.shared.show()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    SettingsWindowController.shared.show()
+                }
             }
             Button("退出") { NSApplication.shared.terminate(nil) }
         }

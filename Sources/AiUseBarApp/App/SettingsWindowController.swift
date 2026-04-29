@@ -5,12 +5,13 @@ import SwiftUI
 final class SettingsWindowController {
     static let shared = SettingsWindowController()
     private var window: NSWindow?
+    private var isAccessory = true
 
     private init() {}
 
     func show() {
         if let window {
-            bringToFront(window)
+            activateAndShow(window)
             return
         }
 
@@ -24,16 +25,17 @@ final class SettingsWindowController {
         newWindow.minSize = NSSize(width: 680, height: 460)
         newWindow.center()
         newWindow.isReleasedWhenClosed = false
-        bringToFront(newWindow)
 
         self.window = newWindow
+        activateAndShow(newWindow)
     }
 
-    private func bringToFront(_ window: NSWindow) {
-        // 菜单栏应用在激活顺序不稳定时，先激活应用再前置窗口更可靠。
+    private func activateAndShow(_ window: NSWindow) {
+        isAccessory = NSApp.activationPolicy() == .accessory
+        if isAccessory {
+            NSApp.setActivationPolicy(.regular)
+        }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        // 兜底：仅在打开时确保窗口到最前，不改变窗口常驻层级。
-        window.orderFrontRegardless()
     }
 }

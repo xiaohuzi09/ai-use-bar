@@ -111,7 +111,7 @@ public enum ProviderError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .missingAPIKey: return "未配置 API Key"
-        case .missingAuthorization: return "未配置 Kimi Authorization"
+        case .missingAuthorization: return "未配置 Authorization"
         case .invalidResponse: return "接口响应无效"
         case .unauthenticated: return "鉴权失败，请检查 API Key"
         case .rateLimited: return "请求过于频繁，已触发限流"

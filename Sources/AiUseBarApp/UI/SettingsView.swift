@@ -9,8 +9,9 @@ struct SettingsView: View {
     @AppStorage(APIEndpointConfig.glmParamsKey) private var glmQueryParams: String = ""
     @State private var selectedProvider: AIProviderKind = .minimax
     @State private var kimiAuthorization: String = KeychainService.shared.read(account: KimiProvider.authorizationKeychainAccount) ?? ""
-    @State private var glmKey: String = KeychainService.shared.read(account: "glm_api_key") ?? ""
+    @State private var glmAuthorization: String = KeychainService.shared.read(account: "glm_authorization") ?? ""
     @State private var message: String = ""
+    @FocusState private var focusedField: FocusField?
 
     var body: some View {
         ZStack {
@@ -30,6 +31,19 @@ struct SettingsView: View {
         }
         .frame(minWidth: 680, minHeight: 460)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                focusedField = defaultFocusField
+            }
+        }
+    }
+
+    private var defaultFocusField: FocusField {
+        switch selectedProvider {
+        case .minimax: return .minimaxGroupId
+        case .kimi: return .kimiAuthorization
+        case .glm: return .glmAuthorization
+        }
     }
 
     private var headerSection: some View {
@@ -63,24 +77,29 @@ struct SettingsView: View {
                 settingRow(label: "Group ID") {
                     TextField("请输入 Minimax Group ID", text: $minimaxGroupId)
                         .textFieldStyle(.roundedBorder)
+                        .focused($focusedField, equals: .minimaxGroupId)
                 }
             case .kimi:
                 settingRow(label: "Authorization") {
                     SecureField("例如 Bearer <token>", text: $kimiAuthorization)
                         .textFieldStyle(.roundedBorder)
+                        .focused($focusedField, equals: .kimiAuthorization)
                 }
                 settingRow(label: "Scope") {
                     TextField("可选，逗号分隔，默认 FEATURE_CODING", text: $kimiScopesText)
                         .textFieldStyle(.roundedBorder)
+                        .focused($focusedField, equals: .kimiScopes)
                 }
             case .glm:
-                settingRow(label: "API Key") {
-                    SecureField("请输入 GLM API Key", text: $glmKey)
+                settingRow(label: "Authorization") {
+                    SecureField("请输入 GLM Authorization", text: $glmAuthorization)
                         .textFieldStyle(.roundedBorder)
+                        .focused($focusedField, equals: .glmAuthorization)
                 }
                 settingRow(label: "Params") {
                     TextField("可选：查询参数", text: $glmQueryParams)
                         .textFieldStyle(.roundedBorder)
+                        .focused($focusedField, equals: .glmParams)
                 }
             }
         }
@@ -137,10 +156,18 @@ struct SettingsView: View {
     private func saveSettings() {
         do {
             try KeychainService.shared.save(kimiAuthorization, for: KimiProvider.authorizationKeychainAccount)
-            try KeychainService.shared.save(glmKey, for: "glm_api_key")
+            try KeychainService.shared.save(glmAuthorization, for: "glm_authorization")
             message = "保存成功，刷新后生效"
         } catch {
             message = "保存失败: \(error.localizedDescription)"
         }
     }
+}
+
+private enum FocusField: Hashable {
+    case minimaxGroupId
+    case kimiAuthorization
+    case kimiScopes
+    case glmAuthorization
+    case glmParams
 }

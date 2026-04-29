@@ -56,7 +56,7 @@ final class ProviderParsingTests: XCTestCase {
             "https://www.kimi.com/apiv2/kimi.gateway.billing.v1.BillingService/GetUsages"
         )
         XCTAssertEqual(config.kimiScopes, ["FEATURE_CODING", "OTHER"])
-        XCTAssertEqual(config.glmUsageURL.absoluteString, "https://open.bigmodel.cn/api/paas/v4/usage?plan=pro")
+        XCTAssertEqual(config.glmUsageURL.absoluteString, "https://bigmodel.cn/api/monitor/usage/quota/limit?plan=pro")
     }
 
     func testMinimaxParsesIntervalUsageCountAsRemaining() throws {
@@ -85,6 +85,97 @@ final class ProviderParsingTests: XCTestCase {
         XCTAssertEqual(snapshot.weeklyUsedTokens, 1063)
         XCTAssertEqual(snapshot.weeklyTotalTokens, 45000)
         XCTAssertEqual(snapshot.usagePercentText, "0.2%")
+    }
+
+    func testGLMParsesQuotaLimitResponse() throws {
+        let provider = GLMProvider(config: APIEndpointConfig())
+        let data = """
+        {
+          "code": 200,
+          "msg": "操作成功",
+          "data": {
+            "limits": [
+              {
+                "type": "TOKENS_LIMIT",
+                "unit": 3,
+                "number": 5,
+                "percentage": 22,
+                "nextResetTime": 1777480064392
+              },
+              {
+                "type": "TOKENS_LIMIT",
+                "unit": 6,
+                "number": 1,
+                "percentage": 39,
+                "nextResetTime": 1777946408992
+              },
+              {
+                "type": "TIME_LIMIT",
+                "unit": 5,
+                "number": 1,
+                "usage": 1000,
+                "currentValue": 0,
+                "remaining": 1000,
+                "percentage": 0,
+                "nextResetTime": 1779935670993
+              }
+            ],
+            "level": "pro"
+          },
+          "success": true
+        }
+        """.data(using: .utf8)!
+
+        let snapshot = try provider.parseUsage(provider: .glm, data: data)
+
+        // Daily (unit=3): number=5, percentage=22
+        XCTAssertEqual(snapshot.totalTokens, 5)
+        XCTAssertEqual(snapshot.usedTokens, 1.1, accuracy: 0.001)
+        XCTAssertEqual(snapshot.intervalTotalTokens, 5)
+        XCTAssertEqual(snapshot.intervalUsedTokens, 1.1, accuracy: 0.001)
+        XCTAssertEqual(snapshot.usagePercentText, "22.0%")
+        XCTAssertEqual(snapshot.sourceMessage, "TOKENS_LIMIT")
+
+        let expectedReset = Date(timeIntervalSince1970: 1777480064.392)
+        XCTAssertEqual(snapshot.intervalResetsAt, expectedReset)
+
+        // Weekly (unit=6): number=1, percentage=39
+        XCTAssertEqual(snapshot.weeklyTotalTokens, 1)
+        XCTAssertEqual(snapshot.weeklyUsedTokens, 0.39, accuracy: 0.001)
+        let weeklyExpectedReset = Date(timeIntervalSince1970: 1777946408.992)
+        XCTAssertEqual(snapshot.weeklyResetsAt, weeklyExpectedReset)
+    }
+
+    func testGLMParsesQuotaLimitWithRemaining() throws {
+        let provider = GLMProvider(config: APIEndpointConfig())
+        let data = """
+        {
+          "data": {
+            "limits": [
+              {
+                "type": "TIME_LIMIT",
+                "unit": 5,
+                "number": 1,
+                "usage": 1000,
+                "currentValue": 0,
+                "remaining": 750,
+                "percentage": 25,
+                "nextResetTime": 1779935670993
+              }
+            ]
+          }
+        }
+        """.data(using: .utf8)!
+
+        let snapshot = try provider.parseUsage(provider: .glm, data: data)
+
+        // Falls back to TIME_LIMIT when no TOKENS_LIMIT present
+        // remaining=750, usage=1000 => used=250
+        XCTAssertEqual(snapshot.totalTokens, 1000)
+        XCTAssertEqual(snapshot.usedTokens, 250)
+        XCTAssertEqual(snapshot.intervalTotalTokens, 1000)
+        XCTAssertEqual(snapshot.intervalUsedTokens, 250)
+        XCTAssertEqual(snapshot.usagePercentText, "25.0%")
     }
 
     func testKimiParsesBillingGetUsagesResponse() throws {

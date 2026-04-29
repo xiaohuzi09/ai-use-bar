@@ -8,7 +8,7 @@ public struct APIEndpointConfig {
 
     public static let minimaxBaseURL = URL(string: "https://www.minimaxi.com/v1/api/openplatform/coding_plan/remains")!
     public static let kimiBaseURL = URL(string: "https://www.kimi.com/apiv2/kimi.gateway.billing.v1.BillingService/GetUsages")!
-    public static let glmBaseURL = URL(string: "https://open.bigmodel.cn/api/paas/v4/usage")!
+    public static let glmBaseURL = URL(string: "https://bigmodel.cn/api/monitor/usage/quota/limit")!
 
     public static let defaultMinimaxGroupId = "2027574604226109914"
 

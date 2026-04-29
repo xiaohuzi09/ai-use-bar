@@ -25,7 +25,6 @@ struct AiUseBarApp: App {
             }
             .onAppear {
                 isMenuContentVisible = true
-                // 弹窗打开时冻结摘要，避免切换平台时触发锚点重算。
                 frozenMenuBarSummaryText = store.menuBarSummaryText
             }
             .onDisappear {
@@ -34,7 +33,6 @@ struct AiUseBarApp: App {
             }
         } label: {
             Text(displayedMenuBarSummaryText)
-                // 固定状态栏项宽度，避免文本长度变化导致弹窗锚点左右移动。
                 .frame(width: 120, alignment: .leading)
                 .lineLimit(1)
                 .monospacedDigit()
@@ -43,10 +41,6 @@ struct AiUseBarApp: App {
                 }
         }
         .menuBarExtraStyle(.window)
-
-        Settings {
-            SettingsView()
-        }
     }
 
     @MainActor
